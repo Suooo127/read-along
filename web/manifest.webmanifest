@@ -1,0 +1,10 @@
+{
+  "name": "雨室共读",
+  "short_name": "雨室",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e5",
+  "theme_color": "#596d78",
+  "icons": [{"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml"}]
+}

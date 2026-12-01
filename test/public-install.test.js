@@ -1,0 +1,124 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { once } = require("node:events");
+const { spawn } = require("node:child_process");
+const Zip = require("adm-zip");
+
+async function start(t, settings = {}) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "rain-chamber-test-"));
+  for (const entry of ["server.js", "lib", "web"]) {
+    fs.cpSync(path.resolve(__dirname, "..", entry), path.join(directory, entry), { recursive:true });
+  }
+  fs.symlinkSync(path.resolve(__dirname, "../node_modules"), path.join(directory, "node_modules"), "junction");
+  const child = spawn(process.execPath, ["server.js"], {
+    cwd: directory,
+    env: { READING_PORT:"0", ...settings },
+    stdio:["ignore", "pipe", "pipe"]
+  });
+  t.after(async () => {
+    if (child.exitCode === null) {
+      const done = once(child, "exit");
+      child.kill();
+      await done;
+    }
+    fs.rmSync(directory, { recursive:true, force:true });
+  });
+  const port = await new Promise((resolve, reject) => {
+    let errors = "";
+    let output = "";
+    const timer = setTimeout(() => reject(new Error("Server did not start: " + errors)), 5000);
+    child.stderr.on("data", chunk => { errors += chunk; });
+    child.stdout.on("data", chunk => {
+      output += chunk;
+      const match = output.match(/listening on 127\.0\.0\.1:(\d+)/);
+      if (match) {
+        clearTimeout(timer);
+        resolve(Number(match[1]));
+      }
+    });
+    child.once("error", error => { clearTimeout(timer); reject(error); });
+    child.once("exit", code => { clearTimeout(timer); reject(new Error("Server exited with " + code + ": " + errors)); });
+  });
+  return route => "http://127.0.0.1:" + port + route;
+}
+
+const json = value => ({
+  method:"POST",
+  headers:{ "Content-Type":"application/json" },
+  body:JSON.stringify(value)
+});
+
+function exampleEpub() {
+  const zip = new Zip();
+  for (const [name, content] of Object.entries({
+    "META-INF/container.xml":'<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+    "book.opf":'<package><metadata><dc:title>试读小册</dc:title></metadata><manifest><item id="one" href="one.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="one"/></spine></package>',
+    "one.xhtml":"<html><body><h1>雨后</h1><p>雨停时，书页映着一盏灯。</p></body></html>"
+  })) zip.addFile(name, Buffer.from(content));
+  return zip.toBuffer();
+}
+
+test("a clean copy serves and stores a private library without a provider", async t => {
+  const url = await start(t);
+  const health = await (await fetch(url("/health"))).json();
+  assert.equal(health.ok, true);
+  assert.equal(health.selfCoreAuthority, false);
+  assert.equal(health.pushEnabled, false);
+  assert.deepEqual((await (await fetch(url("/reading/api/books"))).json()).books, []);
+  assert.match(await (await fetch(url("/reading/"))).text(), /Rain Chamber/);
+  assert.equal((await fetch(url("/reading/manifest.webmanifest"))).status, 200);
+  assert.equal((await fetch(url("/data/state.json"))).status, 404);
+  assert.equal((await fetch(url("/api/books"), {headers:{Origin:"https://unrelated.invalid"}})).status, 403);
+  assert.equal((await fetch(url("/api/chat"), json({userMessage:"你好"}))).status, 503);
+  const imported = await fetch(url("/api/import?filename=sample.epub&id=sample"), {method:"POST",body:exampleEpub()});
+  assert.equal(imported.status, 200, await imported.clone().text());
+  const chapter = await (await fetch(url("/api/book/sample/chapter/0"))).json();
+  assert.ok(chapter.paragraphs.some(paragraph => paragraph.includes("书页映着一盏灯")));
+  const mark = await fetch(url("/api/annotations"), json({
+    bookId:"sample", author:"human", chapter:0, paraIdx:0, startOff:0, endOff:2, comment:"示例备注"
+  }));
+  assert.equal(mark.status, 200, await mark.clone().text());
+  const { annotation } = await mark.json();
+  const { collection } = await (await fetch(url("/api/collections"), json({name:"试读收纳袋"}))).json();
+  const stored = await fetch(url(`/api/collections/${collection.id}/items`), json({
+    source:{kind:"annotation",bookId:"sample",annotationId:annotation.id},
+    remark:"回来看这一处"
+  }));
+  assert.equal(stored.status, 201, await stored.clone().text());
+  const report = await fetch(url("/api/reading-report"));
+  assert.equal(report.status, 200, await report.clone().text());
+});
+
+test("chat uses the configured model service without the original deployment", async t => {
+  let modelRequest;
+  const model = http.createServer(async (req, res) => {
+    if (req.url !== "/v1/chat/completions") {
+      res.writeHead(404).end();
+      return;
+    }
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    modelRequest = JSON.parse(Buffer.concat(chunks));
+    res.writeHead(200, { "Content-Type":"application/json" });
+    res.end(JSON.stringify({model:"test-model",choices:[{message:{content:"雨停之后，灯光才显出来。"}}]}));
+  });
+  model.listen(0, "127.0.0.1");
+  await once(model, "listening");
+  t.after(() => model.close());
+  const url = await start(t, {
+    READING_AI_API_KEY:"test-placeholder",
+    READING_AI_MODEL:"test-model",
+    READING_AI_BASE_URL:`http://127.0.0.1:${model.address().port}/v1`
+  });
+  const reply = await fetch(url("/api/chat"), json({
+    userMessage:"你怎么看这一页的灯光？",
+    readingContext:{pageText:"雨停时，书页映着一盏灯。"}
+  }));
+  assert.equal(reply.status, 200, await reply.clone().text());
+  assert.match((await reply.json()).text || "", /灯光/);
+  assert.equal(modelRequest.model, "test-model");
+});

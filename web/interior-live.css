@@ -1,0 +1,470 @@
+/* The real reader uses the interior preview's physical objects and paper surfaces. */
+#reader { --interior-paper:#fbfaf4; --interior-ink:#30383c; --interior-quiet:#788a92; --interior-blue:#789ab1; --interior-pink:#d79ba9; }
+:root[data-bg="mist"] #reader{background:radial-gradient(ellipse at 50% 10%,#d9e8ea,#7896a6 72%)!important}
+:root[data-bg="lavender"] #reader{background:radial-gradient(ellipse at 50% 10%,#e8e4f0,#8d9aad 72%)!important}
+:root[data-bg="blue"] #reader{background:radial-gradient(ellipse at 50% 10%,#ddeff7,#648aa3 72%)!important}
+:root[data-bg="green"] #reader{background:radial-gradient(ellipse at 50% 10%,#e1eee8,#73948e 72%)!important}
+:root[data-theme="dark"] #reader{--interior-paper:#e8e2d6;--interior-ink:#323332;--interior-quiet:#89939b;background:radial-gradient(ellipse at 21% 17%,rgba(132,105,151,.17),transparent 32%),radial-gradient(ellipse at 76% 33%,hsl(var(--book-hue,198) 29% 32% / .24),transparent 42%),linear-gradient(116deg,#040a15,#132236 53%,#081522)!important;color:#d5e0e6}
+:root[data-theme="dark"] #reader:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 14% 78%,rgba(246,251,255,.22),transparent 19%),radial-gradient(ellipse at 81% 24%,rgba(255,241,247,.13),transparent 12%),repeating-linear-gradient(108deg,transparent 0 52px,rgba(255,255,255,.035) 53px 54px,transparent 55px 110px);filter:blur(1px)}
+:root[data-theme="dark"] #reader .reader-viewport{background:linear-gradient(90deg,rgba(201,196,183,.13),transparent 13%),#e8e2d6!important;box-shadow:0 12px 0 #a9a193,0 19px 0 #8b857b,0 29px 25px #0009,0 38px 60px #0009}
+:root[data-theme="dark"] #reader .reader-flow{color:#323332!important;text-shadow:none}
+:root[data-theme="dark"] #reader .reader-top{color:rgba(188,207,221,.74)}
+:root[data-theme="dark"] #reader .reader-top button{color:inherit}
+:root[data-theme="dark"] #reader .reader-foot{background:#253a4beb;color:#f7fbff;text-shadow:0 1px 2px #091724,0 0 8px #091724a8;box-shadow:0 3px 12px #0008}
+#reader .reader-top { position:relative; z-index:6; font:11px ui-monospace,monospace; letter-spacing:.12em; }
+#reader .interior-mobile-annotation { display:none; }
+#reader .reader-top .r-title { text-align:center; }
+#reader .reader-top #r-more { width:auto; min-width:135px; flex:0 0 auto; font:10px ui-monospace,monospace; letter-spacing:.13em; }
+#reader .interior-weather { border:0; background:transparent; color:inherit; cursor:pointer; font:10px ui-monospace,monospace; letter-spacing:.1em; white-space:nowrap; }
+#reader .reader-viewport { z-index:1; }
+@media(min-width:901px) { #reader .reader-viewport { width:min(1120px,calc(100vw - 290px)); top:-20px; } #reader .interior-bookmark-ribbon { top:calc(12vh - 8px); } }
+#reader .interior-dock { position:absolute; z-index:7; inset:0; pointer-events:none; transition:opacity .3s; }
+#reader .interior-dock.is-hidden .interior-object { opacity:0; pointer-events:none; }
+#reader .interior-object { position:absolute; pointer-events:auto; border:0; padding:0; cursor:pointer; color:inherit; font-family:inherit; transition:filter .2s,opacity .35s,transform .42s cubic-bezier(.2,.7,.22,1),clip-path .42s; }
+#reader .interior-object:focus-visible { outline:1px solid #7d9fb1; outline-offset:5px; }
+#reader .interior-object:hover { filter:brightness(1.06); }
+#reader .interior-pencil span,#reader .interior-pen span { position:absolute; white-space:nowrap; font:9px ui-monospace,monospace; letter-spacing:.1em; color:#718a96; opacity:0; transition:opacity .2s; }
+#reader .interior-object:hover > span,#reader .interior-object:focus-visible > span { opacity:1; }
+#reader .interior-pencil { right:clamp(28px,3.5vw,62px); top:clamp(70px,9vh,110px); width:16px; height:158px; border-radius:10px; background:linear-gradient(90deg,#587890,#9db8ca 48%,#4c6a7f); box-shadow:2px 5px 8px #21313b40; transform:rotate(61deg); }
+#reader .interior-pencil { z-index:16; }
+#reader .interior-pen { z-index:12; }
+#reader .interior-note { z-index:9; }
+#reader .interior-pencil:after { content:""; position:absolute; bottom:-14px; left:1px; border-left:7px solid transparent; border-right:7px solid transparent; border-top:16px solid #d6c0a0; }
+#reader .interior-pencil span { right:18px; bottom:-22px; }
+#reader .interior-pen { right:clamp(100px,10vw,150px); bottom:clamp(125px,18vh,185px); width:14px; height:148px; border-radius:8px; background:linear-gradient(90deg,#171f2a,#536171 44%,#111a25); box-shadow:2px 5px 8px #191f2747; transform:rotate(-38deg); }
+#reader .interior-pen:before { content:""; position:absolute; top:16px; left:4px; width:6px; height:73px; border-radius:6px; background:#aec4d252; }
+#reader .interior-pen:after { content:""; position:absolute; bottom:-19px; left:-3px; width:20px; height:25px; background:linear-gradient(110deg,transparent 47%,#d8dcde 49% 70%,transparent 72%); clip-path:polygon(50% 100%,0 0,100% 0); }
+#reader .interior-pen span { right:18px; top:48px; }
+#reader .interior-note { right:clamp(55px,7vw,95px); top:35%; width:clamp(128px,12vw,175px); min-height:clamp(105px,13vh,150px); padding:20px 17px 15px; text-align:left; background:#f5f0df; color:#5e5a4e; box-shadow:4px 8px 12px #39352b38; transform:rotate(2.2deg); font:17px/1.55 "STKaiti","KaiTi",cursive; }
+#reader .interior-note:before { content:""; position:absolute; top:-11px; left:27%; width:48px; height:18px; background:#89aac4; opacity:.8; }
+#reader .interior-note small { display:block; margin-top:10px; font:9px ui-monospace,monospace; color:#88908c; }
+#reader .interior-note.has-page-whisper { background:#fff8e7; color:#625a4f; box-shadow:5px 10px 17px #39352b43; }
+#reader .interior-note.note-round{width:119px;min-height:119px;padding:25px 17px 13px;border-radius:50%;background:#f7e8e3;font:14px/1.4 "STKaiti","KaiTi",cursive;box-shadow:3px 8px 15px #43383636}
+#reader .interior-note.note-square{width:147px;min-height:137px;padding:20px 17px 16px;border-radius:3px;background:#fff7e6;font:15px/1.45 "STKaiti","KaiTi",cursive}
+#reader .interior-note.note-empty{right:clamp(40px,5vw,72px);top:38%;width:67px;min-height:29px;padding:6px 9px;border-radius:2px;background:#fff8e9;color:#69818d;box-shadow:2px 4px 8px #2e3e4729;transform:rotate(3deg);font:10px ui-monospace,monospace;letter-spacing:.04em}
+#reader .interior-note.note-empty:before{width:20px;height:6px;left:35%;top:-3px}
+#reader .interior-note.note-empty .note-empty-label{position:static;opacity:1;color:inherit;font:inherit}
+#reader .interior-note.note-round:before{left:31%;width:41px;height:12px;top:-4px;transform:rotate(-7deg)}
+#reader .interior-note.note-square:before{left:26%;width:48px;height:13px;top:-6px;transform:rotate(-6deg)}
+#reader .interior-note .interior-clip{position:absolute;z-index:3;right:14px;top:-15px;width:16px;height:32px;border:2px solid #687b85;border-bottom:0;border-radius:11px 11px 0 0;transform:rotate(10deg);opacity:.9;box-shadow:none;pointer-events:none}
+#reader .interior-note-corner{position:absolute;right:0;bottom:0;width:25px;height:25px;background:linear-gradient(135deg,transparent 50%,#d6c5b4 52%,#fffdf5 76%);filter:drop-shadow(-2px -1px 2px #64574822);cursor:pointer;z-index:4}
+#reader .interior-note.note-round .interior-note-corner{right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:#e7c7cb;box-shadow:inset 0 1px 2px #fff9,0 2px 4px #865c6340;display:grid;place-items:center;color:#896c74;font:16px/1 serif;transform:rotate(-28deg)}
+#reader .interior-note.note-round small{margin-top:4px;font:7px ui-monospace,monospace;letter-spacing:0;white-space:nowrap}
+#reader .interior-note.curled{transform:translate(115%,-18%) rotate(58deg) scale(.72);transform-origin:36% -10%;opacity:.18;filter:drop-shadow(4px 7px 7px #28354026);box-shadow:3px 7px 10px #28354022}
+#reader .interior-note.curled:before,#reader .interior-note.curled .interior-clip{opacity:.35}
+#reader .interior-note.curled .interior-note-corner{opacity:.8}
+#reader .interior-archive-preview .interior-note-editor{display:block;width:100%;min-height:180px;margin:16px 0;padding:16px;border:1px solid #a7b8be;border-radius:4px;background:#fffdf8;color:#3e4a50;font:17px/1.6 "Songti SC",serif;resize:vertical;box-sizing:border-box}
+#reader .interior-page-trace{z-index:8;left:clamp(85px,9vw,140px);bottom:19%;width:165px;min-height:69px;padding:11px 18px 14px 13px;background:#fffaf1;color:#5d6670;border-left:3px solid #d59bac;box-shadow:3px 7px 15px #34404a2c;transform:rotate(-2deg);text-align:left;font:12px/1.4 "STKaiti","KaiTi",cursive}
+#reader .interior-page-trace.on-right{left:auto;right:3.5%;bottom:18%;transform:rotate(2deg)}
+#reader .interior-page-trace.by-ai{border-left-color:#88aec3;background:#f0f6f5}
+#reader .interior-page-trace[hidden]{display:none}
+#reader .interior-page-trace small{display:block;margin-bottom:4px;color:#7894a1;font:8px ui-monospace,monospace;letter-spacing:.08em}
+#reader .interior-page-trace-corner{position:absolute;right:0;bottom:0;width:19px;height:19px;background:linear-gradient(135deg,transparent 48%,#d3c9bd 50%,#fff 75%);cursor:pointer}
+#reader .interior-page-trace.curled{transform:translateX(-38%) rotate(-2deg) perspective(500px) rotateY(72deg) scale(.66);transform-origin:left center;opacity:.38}
+#reader .interior-page-trace.curled .interior-page-trace-corner{width:35px;height:35px}
+#reader .interior-envelope { left:9px; top:36%; width:150px; height:96px; padding:0; border:0; background:transparent; box-shadow:none; transform:rotate(-5deg); font:12px "STKaiti","KaiTi",cursive; letter-spacing:.18em; color:#567184; text-align:center; }
+#reader .interior-envelope:before,#reader .interior-envelope:after { content:""; position:absolute; display:block; border-radius:3px; clip-path:polygon(0 17%,38% 17%,45% 0,100% 0,100% 100%,0 100%); }
+#reader .interior-envelope:before { z-index:0; left:9px; top:1px; width:135px; height:79px; background:linear-gradient(155deg,#faeef0,#e9cbd3); box-shadow:2px 5px 9px #47394428; transform:rotate(6deg); }
+#reader .interior-envelope:after { z-index:1; left:0; top:17px; width:145px; height:75px; background:linear-gradient(155deg,#e7f1f2,#c4dbe5 82%,#afc8d6); box-shadow:3px 8px 12px #283c4938; }
+#reader .interior-envelope i { position:absolute; z-index:2; left:17px; top:41px; width:111px; height:1px; background:#89a9b76b; transform:rotate(-3deg); }
+#reader .interior-envelope span { position:absolute; z-index:3; top:56px; left:0; width:145px; bottom:auto; opacity:1!important; text-align:center; color:#55748a; font:12px "STKaiti","KaiTi",cursive; letter-spacing:.15em; }
+#reader .interior-receipt { left:clamp(27px,3.3vw,58px); bottom:clamp(35px,5vh,72px); width:142px; height:108px; padding:12px; background:#e9e8e2; color:#777; transform:rotate(-7deg); box-shadow:2px 8px 10px #282c2e2b; font:10px/1.35 ui-monospace,monospace; text-align:left; }
+#reader .interior-receipt b { display:block; font-size:15px; margin-bottom:6px; }
+#reader .interior-receipt span { display:block; }
+#reader .interior-receipt em { display:block; margin-top:5px; font-style:normal; }
+#reader .interior-receipt:after { content:""; position:absolute; bottom:-7px; left:0; right:0; height:10px; background:linear-gradient(135deg,transparent 6px,#e9e8e2 0) 0 0/12px 10px repeat-x; }
+#reader .interior-tool-toggle { position:absolute; z-index:9; left:clamp(28px,3.4vw,60px); bottom:clamp(26px,3.5vh,50px); width:38px; height:38px; border-radius:50%; border:1px solid #607e8b94; background:#eef4f391; box-shadow:0 4px 15px #2d444e29; cursor:pointer; color:#527183; font:16px serif; pointer-events:auto; }
+#reader .interior-bookmark-ribbon { position:absolute; z-index:5; right:15%; top:calc(12vh + 12px); width:42px; height:145px; padding:12px 4px; border:0; cursor:pointer; background:linear-gradient(90deg,#e2ddd2,#fcf8ef 52%,#d7d0c4); clip-path:polygon(0 0,100% 0,100% 100%,50% 89%,0 100%); filter:drop-shadow(2px 4px 4px #16182629); font:7px/1.18 ui-monospace,monospace; letter-spacing:.04em; color:#76858b; text-align:center; }
+#reader .interior-bookmark-ribbon span { display:block; margin-top:9px; font-size:7px; }
+#reader .interior-bookmark-ribbon:not(.active) { height:45px; clip-path:none; border-radius:2px; opacity:.65; }
+#reader .interior-memory { position:absolute; z-index:0; border:0; cursor:pointer; color:#879b9f; box-shadow:1px 4px 6px #2430342e; }
+#reader .interior-memory-anno { left:10%; top:18%; width:68px; height:55px; background:#f1e7d6; transform:rotate(-4deg); }
+#reader .interior-memory-trace { left:4%; bottom:18%; width:62px; height:70px; background:#dfe9ed; transform:rotate(5deg); }
+#reader .interior-memory-mark { right:4%; bottom:18%; width:64px; height:83px; background:#eee5ea; transform:rotate(-4deg); }
+#reader .interior-memory:after { content:""; position:absolute; inset:13px 12px; background:repeating-linear-gradient(180deg,#6b858f7a 0 1px,transparent 1px 7px); }
+#reader .interior-mode-hint { position:absolute; z-index:12; top:clamp(77px,10vh,112px); left:50%; transform:translateX(-50%) translateY(-7px); padding:10px 14px; border-radius:20px; background:#304a5bea; color:#fff; font:11px ui-monospace,monospace; letter-spacing:.08em; opacity:0; pointer-events:none; transition:.22s; }
+#reader .interior-mode-hint button { border:0; background:transparent; color:#fff; cursor:pointer; text-decoration:underline; }
+#reader .interior-delete-dialog{position:absolute;z-index:70;inset:0;display:none;align-items:center;justify-content:center;padding:24px;background:#28394358;backdrop-filter:blur(8px)}
+#reader .interior-delete-dialog.open{display:flex}
+#reader .interior-delete-paper{position:relative;box-sizing:border-box;width:min(630px,90vw);padding:34px 40px 36px;border-radius:7px;background:#fbf8ef;box-shadow:0 24px 60px #14212c55;color:#4b5860}
+#reader .interior-delete-paper>b{font:10px ui-monospace,monospace;letter-spacing:.16em;color:#7e9baa}
+#reader .interior-delete-paper>button{position:absolute;right:20px;top:12px;border:0;background:transparent;color:#7c8990;font:26px serif;cursor:pointer}
+#reader .interior-delete-paper h2{margin:16px 0;font:26px "Songti SC",serif}
+#reader .interior-delete-paper blockquote{margin:0;padding:10px 15px;border-left:4px solid #d49aab;background:#fffdf8;font:19px/1.6 "Songti SC",serif;max-height:130px;overflow:auto}
+#reader .interior-delete-paper p{margin:19px 0 22px;color:#718088;font:14px/1.7 "Songti SC",serif}
+#reader .interior-delete-paper>div{display:flex;justify-content:flex-end;gap:10px}
+#reader .interior-delete-paper>div button{border:1px solid #b9c9ce;border-radius:18px;padding:9px 17px;background:#fffdf8;color:#5d798a;font:14px "Songti SC",serif;cursor:pointer}
+#reader .interior-delete-paper>div #interior-delete-confirm{background:#688da6;border-color:#688da6;color:#fff}
+#reader.annotating #interior-pencil-hint,#reader.commenting #interior-pen-hint { opacity:1; transform:translateX(-50%); pointer-events:auto; }
+#reader.commenting .reader-flow { cursor:pointer; }
+#reader .interior-archive,#reader .interior-tools-view { position:absolute; z-index:65; inset:0; display:flex; align-items:center; justify-content:center; padding:clamp(28px,5vw,78px); background:#28394352; backdrop-filter:blur(9px); opacity:0; pointer-events:none; transition:opacity .28s; }
+#reader .interior-archive.open,#reader .interior-tools-view.open { opacity:1; pointer-events:auto; }
+#reader .interior-archive-book { position:relative; width:min(88vw,1160px); height:min(79vh,735px); min-height:500px; background:linear-gradient(105deg,#f3efe4,#fffdf6 48%,#ebe5d8); border-radius:5px 8px 9px 6px; box-shadow:0 28px 65px #0c1b266b,inset 0 0 30px #68573a0f; transform:translateY(18px) scale(.98); transition:transform .32s; overflow:hidden; }
+#reader .interior-archive.open .interior-archive-book { transform:none; }
+#reader .interior-archive-book:before { content:""; position:absolute; top:0; bottom:0; left:50%; width:22px; background:linear-gradient(90deg,transparent,#4e42332e,transparent); filter:blur(6px); pointer-events:none; }
+#reader .interior-close { position:absolute; z-index:3; right:23px; top:17px; border:0; background:transparent; font-size:25px; color:#77818a; cursor:pointer; }
+#reader .interior-archive-head { padding:34px 48px 16px; border-bottom:1px solid #5e68692b; display:flex; align-items:end; justify-content:space-between; gap:20px; }
+#reader .interior-archive-head b,#reader .interior-tools-sheet > b { display:block; font:11px ui-monospace,monospace; letter-spacing:.17em; color:#7b9aab; }
+#reader .interior-archive-head h2 { margin:8px 0 0; color:#3e4a50; font:26px "Songti SC",serif; letter-spacing:.08em; }
+#reader #interior-archive-tabs { display:flex; gap:7px; }
+#reader #interior-archive-tabs button { border:0; background:transparent; padding:7px 10px; color:#79838a; font:11px ui-monospace,monospace; letter-spacing:.08em; cursor:pointer; }
+#reader #interior-archive-tabs button.on { color:#435f73; border-bottom:2px solid #7ca0ba; }
+#reader .interior-archive-sort{position:absolute;z-index:2;left:42px;top:132px;display:flex;gap:7px}
+#reader .interior-archive-sort[hidden]{display:none}
+#reader .interior-archive-sort button{border:1px solid #b8cbd2;border-radius:15px;background:#fffdf7;padding:5px 11px;color:#648296;cursor:pointer;font:10px "Songti SC",serif}
+#reader .interior-archive-sort button.on{background:#dcebf0;border-color:#7fa7b9;color:#3c6278}
+#reader .interior-archive-filter{position:absolute;z-index:2;left:42px;top:167px;display:flex;gap:7px}
+#reader .interior-archive.overview-filter .interior-archive-filter{top:132px}
+#reader .interior-archive-filter[hidden]{display:none}
+#reader .interior-archive-filter button{border:1px solid #cfdae0;border-radius:15px;background:#fffdf7;padding:5px 12px;color:#6b7f8b;cursor:pointer;font:11px "Songti SC",serif}
+#reader .interior-archive-filter button.on{background:#e8eff2;border-color:#8eabba;color:#375d74}
+#reader .interior-archive-list { position:absolute; inset:170px 50% 32px 42px; overflow:auto; padding-right:30px; }
+#reader .interior-archive.filtering .interior-archive-list{top:207px}
+#reader .interior-archive-item { display:block; width:100%; border:0; border-bottom:1px dashed #747b7652; background:transparent; padding:13px 5px 15px; text-align:left; cursor:pointer; color:#3e4a50; }
+#reader .interior-archive-item:hover,#reader .interior-archive-item.on { background:#8eb4ca1a; }
+#reader .interior-archive-item small { display:block; margin-bottom:7px; color:#8196a0; font:10px ui-monospace,monospace; letter-spacing:.08em; }
+#reader .interior-archive-item p { margin:0; font:15px/1.62 "Songti SC",serif; }
+#reader .interior-archive-item .quote { padding-left:11px; border-left:3px solid var(--interior-pink); }
+#reader .interior-archive-item.ai .quote { border-color:var(--interior-blue); }
+#reader .interior-archive-item .response { margin:5px 0 0 14px; color:#7e5e65; font:italic 16px/1.55 "STKaiti","KaiTi",cursive; }
+#reader .interior-archive-item.ai .response { color:#557894; }
+#reader .interior-archive-item .trace-snippet{margin-top:7px;padding-left:12px;color:#617078;font-size:13px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#reader .interior-archive-item .trace-snippet span{display:block;margin-bottom:3px;color:#4e7893;font:10px ui-monospace,monospace;letter-spacing:.1em}
+#reader .interior-archive-item .trace-snippet.human span{color:#b36f7f}
+#reader .interior-archive-item.trace-record{position:relative;margin:0 0 11px;padding:15px 8px 17px 40px;border:0;border-bottom:1px dashed #94a1a34f;background:linear-gradient(90deg,#ffffff42,transparent 72%)}
+#reader .interior-archive-item.trace-record:before{content:"";position:absolute;z-index:1;left:7px;top:20px;width:10px;height:10px;border:2px solid #f8f4e8;border-radius:50%;background:var(--interior-pink);box-shadow:0 0 0 1px #c77f923d}
+#reader .interior-archive-item.trace-record:after{content:"";position:absolute;left:13px;top:32px;bottom:-13px;width:1px;background:#b8aaa04d}
+#reader .interior-archive-item.trace-record:last-child:after{display:none}
+#reader .interior-archive-item.trace-record.initiator-ai:before{background:var(--interior-blue);box-shadow:0 0 0 1px #6c9fba42}
+#reader .interior-archive-item.trace-record .trace-chapter{display:block;margin:0 0 5px;color:#475860;font:20px/1.1 "Songti SC",serif;letter-spacing:.02em}
+#reader .interior-archive-item.trace-record .quote{border-left-color:var(--interior-pink);font-weight:620;line-height:1.56}
+#reader .interior-archive-item.trace-record.initiator-ai .quote{border-left-color:var(--interior-blue)}
+#reader .interior-archive-preview { position:absolute; top:148px; right:5%; width:35%; min-height:370px; max-height:calc(100% - 180px); overflow:auto; padding:29px 26px; background:#f9f4e7; box-shadow:4px 10px 22px #39352b26; transform:rotate(1.4deg); color:#576060; }
+#reader .interior-archive-preview:before { content:""; position:absolute; top:-11px; left:34%; width:65px; height:17px; background:#91b0c5a6; }
+#reader .interior-archive-preview b { font:10px ui-monospace,monospace; letter-spacing:.13em; color:#718d9e; }
+#reader .interior-archive-preview p { font:16px/1.7 "STKaiti","KaiTi",cursive; white-space:pre-wrap; }
+#reader .interior-archive-preview button { border:1px solid #b8c7c7; background:#fffdfa; border-radius:14px; padding:7px 12px; margin:6px 6px 0 0; color:#547184; cursor:pointer; font:12px "Songti SC",serif; }
+#reader .interior-archive-preview .interior-mobile-back{display:none}
+#reader .interior-report{font-family:"Songti SC",serif;color:#53646d}
+#reader .interior-report .report-year{font:32px/1.15 "Songti SC",serif;color:#3e5562;letter-spacing:.08em}
+#reader .interior-report .report-year span{display:block;margin:5px 0 18px;color:#8aa0aa;font:9px ui-monospace,monospace;letter-spacing:.15em}
+#reader .interior-report .report-month{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #98aeb35c;padding-top:8px;color:#526f7e;font:12px ui-monospace,monospace;letter-spacing:.08em}
+#reader .interior-report .report-month button{margin:0;padding:0 8px;border:0;background:none;font:24px/1 "Songti SC",serif}
+#reader .interior-report .report-week,#reader .interior-report .report-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+#reader .interior-report .report-week{margin:10px 0 4px;color:#91a0a4;font:10px ui-monospace,monospace}
+#reader .interior-report .report-grid .report-day{width:100%;height:27px;margin:0;padding:0;border:0;border-radius:3px;background:transparent;color:#8c9da2;font:11px ui-monospace,monospace}
+#reader .interior-report .report-grid .depth-1{background:#e4edf0;color:#4e6e7e}
+#reader .interior-report .report-grid .depth-2{background:#c8dce4;color:#355d73}
+#reader .interior-report .report-grid .depth-3{background:#9fc1d1;color:#264d62}
+#reader .interior-report .report-grid .depth-4{background:#6e9fb9;color:#fff}
+#reader .interior-report .report-grid .report-day.on{outline:2px solid #b66e85;outline-offset:1px}
+#reader .interior-report .report-detail{margin-top:17px;border-top:1px solid #98aeb35c;padding-top:12px}
+#reader .interior-report .report-detail b{color:#688695;font:10px ui-monospace,monospace;letter-spacing:.1em}
+#reader .interior-report .report-detail p{margin:7px 0 0;font:15px/1.6 "STKaiti","KaiTi",serif}
+#reader .interior-trace-thread blockquote{margin:16px 4px 20px;padding:9px 7px 10px 14px;border-left:3px solid #91b7ca;color:#61747d;font:600 16px/1.72 "Songti SC",serif}
+#reader .interior-trace-thread .trace-message{position:relative;width:88%;margin:14px 3px 13px;padding:10px 13px 11px;border-left:3px solid #c98796;background:#fffdf77a;color:#5a464a;font:16px/1.62 "STKaiti","KaiTi",serif;box-shadow:1px 4px 9px #5f52400d;transform:rotate(-.35deg)}
+#reader .interior-trace-thread .trace-message p{margin:0;white-space:pre-wrap}
+#reader .interior-trace-thread .trace-message.ai{margin-left:8%;border-left-color:#73a0bb;background:#edf5f4;color:#3f5965;font-family:"Songti SC",serif;transform:rotate(.45deg)}
+#reader .interior-trace-thread .trace-message.trace-slip-1{transform:rotate(.32deg)}
+#reader .interior-trace-thread .trace-message.trace-slip-2{margin-right:5%;transform:rotate(-.55deg)}
+#reader .interior-trace-thread .trace-message small{display:block;margin-bottom:6px;color:#a56d7c;font:10px ui-monospace,monospace;letter-spacing:.13em}
+#reader .interior-trace-thread .trace-message.ai small{color:#5985a0}
+#reader .interior-trace-thread .trace-message button{margin-top:9px;border:0;border-bottom:1px solid currentColor;border-radius:0;background:none;padding:1px 0;color:#a56d7c;font:11px ui-monospace,monospace;letter-spacing:.05em}
+#reader .bookmark-summary{padding:15px 0 0;color:#6d7d7d;font:16px/1.7 "STKaiti","KaiTi",serif}
+#reader .annotation-margin-note{position:absolute;z-index:8;display:none;box-sizing:border-box;min-height:0;padding:0;border:0;box-shadow:none;background:transparent;color:#668dac;text-align:left;cursor:pointer;transform:rotate(-2.2deg);font:10px/1.33 "STKaiti","KaiTi",cursive;overflow:hidden;overflow-wrap:anywhere;word-break:break-all}
+#reader .annotation-margin-note.show{display:block;animation:margin-note-arrive .24s ease-out both}
+#reader .annotation-margin-note.by-human{color:#bd748b;background:transparent;transform:rotate(2deg)}
+#reader .annotation-margin-note:after{display:none}
+#reader .annotation-margin-note .annotation-note-tape{display:none}
+#reader .annotation-margin-note em{display:block;font-style:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;text-shadow:0 1px #fff}
+#reader .annotation-margin-note small{display:block;margin-top:3px;color:currentColor;opacity:.7;font:8px ui-monospace,monospace;letter-spacing:.02em}
+#reader .anno-confirm{z-index:35;top:74px;right:34px;pointer-events:auto}
+#reader .anno-confirm button{width:40px;height:40px;border:1px solid #d6e0e4;border-radius:50%;background:#f8fbfa;color:#455a63;box-shadow:0 4px 14px #1b303039;font:19px "Songti SC",serif;cursor:pointer}
+#reader .anno-confirm .ok{color:#547f9a}
+#reader.commenting .anno-confirm{display:flex}
+#reader.commenting #anno-ok{display:none}
+#reader .reader-foot{align-self:center;margin:12px 0 8px;padding:5px 15px;border-radius:15px;background:#f9fbf9d9;color:#44647a;font:11px/1.2 ui-monospace,monospace;letter-spacing:.1em;box-shadow:0 2px 7px #27425328;white-space:nowrap}
+@keyframes margin-note-arrive{from{opacity:0;transform:translateY(-8px) rotate(-5deg)}to{opacity:1}}
+#reader .reader-flow{transition:none!important}
+#reader .reader-viewport:after{content:"";position:absolute;z-index:6;inset:0;pointer-events:none;opacity:0;transform-origin:right center;background:linear-gradient(105deg,rgba(255,255,255,.02) 0 48%,rgba(255,255,255,.86) 54%,#f2efe7 72%,rgba(120,118,109,.12) 100%);box-shadow:-18px 0 28px #423d3326}
+#reader.page-turn-next .reader-viewport:after{animation:reader-page-fold-next .34s ease-in-out both}
+#reader.page-turn-prev .reader-viewport:after{transform-origin:left center;animation:reader-page-fold-prev .34s ease-in-out both}
+@keyframes reader-page-fold-next{0%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}18%{opacity:.9;clip-path:polygon(58% 0,100% 0,100% 100%,71% 100%)}100%{opacity:0;clip-path:polygon(0 0,0 0,0 100%,0 100%)}}
+@keyframes reader-page-fold-prev{0%{opacity:0;clip-path:polygon(0 0,0 0,0 100%,0 100%)}18%{opacity:.9;clip-path:polygon(0 0,42% 0,29% 100%,0 100%)}100%{opacity:0;clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}}
+#reader.interior-ui-folded .interior-object,#reader.interior-ui-folded .interior-bookmark-ribbon,#reader.interior-ui-folded .interior-memory,#reader.interior-ui-folded .interior-weather,#reader.interior-ui-folded .r-action,#reader.interior-ui-folded .reader-foot{opacity:0;pointer-events:none;transition:opacity .25s}
+#reader.interior-ui-folded .interior-note,#reader.interior-ui-folded .interior-page-trace{opacity:1;pointer-events:auto}
+#reader.interior-shared-quiet #presence-bubble,#reader.interior-shared-quiet #presence-menu,#reader.interior-shared-quiet .annotation-margin-note,#reader.interior-shared-quiet .interior-note,#reader.interior-shared-quiet .interior-page-trace{display:none!important}
+#reader .interior-tools-sheet { position:relative; width:min(560px,86vw); padding:36px 42px; background:#f8f5eb; box-shadow:0 28px 65px #0c1b266b; border-radius:8px; transform:translateY(18px) scale(.98); transition:transform .32s; color:#46545a; }
+#reader .interior-tools-view.open .interior-tools-sheet { transform:none; }
+#reader .interior-tools-sheet h2 { margin:8px 0 22px; font:25px "Songti SC",serif; }
+#reader .interior-tool-menu { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+#reader .interior-tool-menu button { padding:17px; border:1px solid #6e82872e; border-radius:5px; background:#ffffff80; color:#46545a; text-align:left; font:17px "Songti SC",serif; cursor:pointer; }
+#reader .interior-tool-menu button:hover { background:#e9f1f3; }
+#reader .interior-settings { display:none; margin-top:18px; padding-top:18px; border-top:1px solid #6e828733; font:14px/2 "Songti SC",serif; color:#5d6766; }
+#reader .interior-settings.open { display:block; }
+#reader .interior-settings > div { margin-top:7px; }
+#reader .interior-settings button { margin:0 5px 5px 0; padding:3px 9px; border:1px solid #d8d4c9; border-radius:12px; background:#fffdf8; color:#748992; cursor:pointer; font:11px ui-monospace,monospace; }
+/* Preserve the real chat session and messages while presenting them as correspondence. */
+body:not(:has(#reader.open)) #flo-chat-bubble { display:none!important; }
+.flo-chat-editor { display:contents; }
+.flo-chat-focus-preview { display:none; }
+:root:not(.mobile-flo-chat) body:has(#reader.open) #flo-chat-overlay { align-items:center; justify-content:center; padding:clamp(28px,5vw,78px); background:#28394352; backdrop-filter:blur(9px); }
+body:has(#reader.open) .flo-chat-window { width:min(88vw,1160px); height:min(79vh,735px); min-height:500px; border-radius:5px 8px 9px 6px; background:linear-gradient(105deg,#f3efe4,#fffdf6 48%,#ebe5d8); box-shadow:0 28px 65px #0c1b266b; overflow:hidden; position:relative; }
+body:has(#reader.open) .flo-chat-window:before { display:none; }
+body:has(#reader.open) .flo-chat-header { padding:25px 44px; height:auto; border-bottom:1px solid #5e68692b; background:transparent; color:#758997; font:11px ui-monospace,monospace; letter-spacing:.17em; }
+body:has(#reader.open) .flo-chat-header > span { font-size:0; }
+body:has(#reader.open) .flo-chat-header > span:after { content:"共读 / CORRESPONDENCE"; font-size:11px; }
+body:has(#reader.open) .flo-chat-messages { padding:32px clamp(32px,8vw,110px); }
+body:has(#reader.open) .flo-msg { width:76%; max-width:76%; margin:0 0 28px; padding:22px 27px; border-radius:0; background:#f9f5e9; box-shadow:3px 8px 16px #42392d21; color:#404d51; font:18px/1.8 "Songti SC",serif; }
+body:has(#reader.open) .flo-msg.ai { margin-left:0; margin-right:auto; background:#edf3f1; }
+body:has(#reader.open) .flo-msg.human { margin-left:auto; margin-right:0; }
+body:has(#reader.open) .flo-chat-input { width:76%; align-self:center; padding:15px 0 25px; border-top:1px dashed #a9a294; background:transparent; gap:12px; }
+body:has(#reader.open) #flo-chat-text { min-height:54px; padding:12px 15px; border:0; background:#ffffff61; color:#4d5756; font:16px "STKaiti","KaiTi",cursive; }
+body:has(#reader.open) #flo-chat-send { border:0; border-radius:18px; padding:0 20px; background:#638ea9; color:white; font:15px "Songti SC",serif; }
+body:has(#reader.open) .flo-chat-header button { background:transparent; border:0; border-radius:0; color:#77818a; font:11px ui-monospace,monospace; }
+/* Existing saved-data forms receive the preview's paper treatment. */
+body:has(#reader.open) .sheet-mask.open { background:#28394352; backdrop-filter:blur(9px); }
+body:has(#reader.open) .sheet { left:50%; right:auto; bottom:50%; width:min(720px,88vw); max-height:min(82vh,720px); padding:36px 42px; border-radius:9px; background:#f9f6ec; color:#4d565a; box-shadow:0 28px 65px #0c1b2661; transform:translate(-50%,calc(50% + 18px)) scale(.98); }
+body:has(#reader.open) .sheet:not(.open) { visibility:hidden; pointer-events:none; }
+body:has(#reader.open) .sheet.open { transform:translate(-50%,50%) scale(1); }
+body:has(#reader.open) .interior-sheet-close { position:absolute; right:19px; top:13px; border:0; background:transparent; color:#77818a; cursor:pointer; font-size:24px; }
+body:has(#reader.open) #sheet-quote { margin:0 0 18px; padding-left:14px; border-left:5px solid #d495a4; color:#4d565a; font:20px/1.6 "Songti SC",serif; max-height:150px; }
+body:has(#reader.open) #sheet-text { min-height:130px; border:2px solid #9dc4e5; border-radius:13px; background:#fffefd; font:18px/1.7 "Songti SC",serif; }
+body:has(#reader.open) #sheet-mark-only,body:has(#reader.open) #sheet-send,body:has(#reader.open) #sheet-ask-flo { border-radius:18px; padding:8px 15px; background:#fffdf8; color:#68716c; }
+body:has(#reader.open) #sheet-send { background:#638ea9; color:#fff; }
+body:has(#reader.open) #sheet-ask-flo,body:has(#reader.open) #sheet-mark-only{border-color:#abc5d2;color:#527f9b}
+body:has(#reader.open) #sheet-create-actions{margin-top:12px}
+body:has(#reader.open) #sheet-mark-only{display:block;width:100%;padding:13px 18px;background:#638ea9;color:#fff;border-color:#638ea9;font-size:16px;box-shadow:0 4px 10px #52778a35}
+body:has(#reader.open) #sheet-ask-flo{display:block;width:100%;margin-top:9px;background:#fffdf8;color:#65849a;border-color:#b6ccd7}
+body:has(#reader.open) #sheet-delete-anno{align-self:start;width:auto;min-height:34px;padding:5px 12px;border:1px solid #d8b7c0;border-radius:18px;background:#fffaf7;color:#a66d7c;font:12px "Songti SC",serif;white-space:nowrap}
+body:has(#reader.open) #sheet-comments .cmt{margin:0 0 17px;padding:13px 17px;background:#fffdfa9c;border-left:3px solid #d59cab;color:#4d565a}
+body:has(#reader.open) #sheet-comments .cmt.by-ai{border-left-color:#83a8bd;background:#f0f7f7}
+body:has(#reader.open) #sheet-comments .cmt-actions{display:flex;gap:11px;margin-top:8px}
+body:has(#reader.open) #sheet-comments .cmt-actions button{border:0;border-bottom:1px solid #9ab1bd;border-radius:0;padding:2px 0;background:transparent;color:#5f8297;font:12px "Songti SC",serif;cursor:pointer}
+body:has(#reader.open) .sheet .primary,body:has(#reader.open) .dlg .pri{background:#638ea9;border-color:#638ea9;color:#fff}
+body:has(#reader.open) #sheet-reader-search { width:min(680px,88vw); }
+body:has(#reader.open) #sheet-reader-search:before { content:"RAIN CHAMBER / SEARCH"; display:block; margin-bottom:15px; color:#7b9aab; font:10px ui-monospace,monospace; letter-spacing:.17em; }
+body:has(#reader.open) #sheet-toc,body:has(#reader.open) #sheet-reader-bookmarks,body:has(#reader.open) #sheet-set { width:min(670px,88vw); }
+body:has(#reader.open) #whisper-compose-mask.show { background:#28394361; backdrop-filter:blur(9px); }
+body:has(#reader.open) #whisper-compose-sheet { width:min(720px,88vw); padding:36px 42px; border-radius:9px; background:#f9f6ec; box-shadow:0 28px 65px #0c1b2661; }
+body:has(#reader.open) .interior-whisper-close { position:absolute; right:20px; top:15px; border:0; background:transparent; color:#77818a; cursor:pointer; font-size:24px; }
+body:has(#reader.open) .whisper-compose-title { font:27px "Songti SC",serif; color:#46545a; }
+body:has(#reader.open) .whisper-compose-subtitle { margin:10px 0 22px; font:15px/1.75 "Songti SC",serif; color:#71818a; }
+body:has(#reader.open) .whisper-compose-actions button { border-radius:18px; padding:8px 15px; background:#fffdf8; color:#68716c; }
+body:has(#reader.open) .whisper-compose-actions .whisper-save-flo { background:#e6f0f5; color:#527f9b; }
+body:has(#reader.open) #whisper-compose-text { min-height:150px; padding:17px; border:2px solid #9dc4e5; border-radius:13px; background:#fffefd; font:18px/1.7 "Songti SC",serif; }
+body:has(#reader.open) #sheet-identity{width:min(720px,88vw);padding:38px 44px;background:linear-gradient(105deg,#f3efe4,#fffdf6 48%,#ebe5d8);color:#4a565c}
+body:has(#reader.open) #sheet-identity .identity-kicker{display:block;margin-bottom:12px;color:#7899aa;font:10px ui-monospace,monospace;letter-spacing:.18em}
+body:has(#reader.open) #sheet-identity .identity-title{font:27px "Songti SC",serif}
+body:has(#reader.open) #sheet-identity .identity-tip{font:15px/1.75 "Songti SC",serif;color:#71818a}
+body:has(#reader.open) #sheet-identity input,body:has(#reader.open) #sheet-identity textarea{background:#fffdf8;border-color:#c7d9df;color:#4d5960}
+body:has(#reader.open) #sheet-identity .primary{background:#638ea9;border-color:#638ea9;color:#fff}
+#sheet-identity.open{left:50%;right:auto;bottom:50%;width:min(720px,88vw);max-height:min(82vh,720px);box-sizing:border-box;padding:38px 44px;border-radius:9px;background:linear-gradient(105deg,#f3efe4,#fffdf6 48%,#ebe5d8);color:#4a565c;box-shadow:0 28px 65px #0c1b2661;transform:translate(-50%,50%) scale(1)}
+#sheet-identity .identity-kicker{display:block;margin-bottom:12px;color:#7899aa;font:10px ui-monospace,monospace;letter-spacing:.18em}
+#sheet-identity .identity-title{font:27px "Songti SC",serif}
+#sheet-identity .identity-tip{font:15px/1.75 "Songti SC",serif;color:#71818a}
+#sheet-identity input,#sheet-identity textarea{background:#fffdf8;border-color:#c7d9df;color:#4d5960}
+#sheet-identity .primary{background:#638ea9;border-color:#638ea9;color:#fff}
+#sheet-identity .interior-sheet-close{position:absolute;right:19px;top:13px;border:0;background:transparent;color:#77818a;cursor:pointer;font-size:24px}
+/* The bridge's existing data panels use the same loose paper spread as the interior archive. */
+.overlay.bridge-records-open{align-items:center;justify-content:center;padding:clamp(28px,5vw,78px);box-sizing:border-box;background:#28394352}
+.overlay.bridge-records-open .panel{position:relative;width:min(88vw,1160px);height:min(79vh,735px);max-height:none;box-sizing:border-box;padding:30px 44px 34px;border-radius:6px 10px 10px 6px;background:linear-gradient(105deg,#f3efe4,#fffdf6 48%,#ebe5d8);box-shadow:0 28px 65px #0c1b266b;color:#46545a}
+.overlay.bridge-records-open .panel:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:22px;background:linear-gradient(90deg,transparent,#4e42332e,transparent);filter:blur(6px);pointer-events:none}
+.overlay.bridge-records-open .panel-head{position:relative;z-index:1;margin-bottom:14px}.overlay.bridge-records-open .panel-head img{width:58px;height:80px;border-radius:2px;box-shadow:2px 4px 7px #35382b31}.overlay.bridge-records-open .bk-title{font:24px "Songti SC",serif}.overlay.bridge-records-open .bk-meta{font:12px/1.6 ui-monospace,monospace;color:#78909b}
+.overlay.bridge-records-open .panel-btns{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 14px}.overlay.bridge-records-open .panel-btns button{flex:0 0 auto;border:1px solid #b8c7c7;border-radius:16px;padding:7px 12px;background:#fffdfa;color:#547184;font:12px "Songti SC",serif}.overlay.bridge-records-open .panel-btns button.primary,.overlay.bridge-records-open .panel-btns button.on{background:#638ea9;border-color:#638ea9;color:#fff}
+.overlay.bridge-records-open .tabs{position:relative;z-index:1;border-bottom:1px dashed #89989b55;padding-bottom:9px;font:11px ui-monospace,monospace;color:#708795}.overlay.bridge-records-open .panel-list{position:relative;z-index:1;padding:15px 6% 6px 0}.overlay.bridge-records-open .anno-item,.overlay.bridge-records-open .mark-item,.overlay.bridge-records-open .toc-item{border-color:#8ea0a544;background:#ffffff38;border-radius:0;margin-bottom:9px;padding:13px 16px}.overlay.bridge-records-open .book-search{position:relative;z-index:1;background:#ffffff5c}
+@media(min-width:651px) { #reader .rbar { display:none; } }
+@media(max-width:650px) {
+  #reader .reader-top .r-title { min-width:0; }
+  #reader .reader-top #r-mark { display:none; } /* The page ribbon still toggles bookmarks. */
+  #reader .anno-confirm { top:calc(68px + env(safe-area-inset-top, 0px)); right:14px; }
+  #reader .reader-top .interior-mobile-annotation,
+  #reader .reader-top #interior-weather,
+  #reader .reader-top #r-more {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    box-sizing:border-box;
+    flex:0 0 44px;
+    min-width:44px;
+    width:44px;
+    min-height:44px;
+    padding:0;
+    border:0;
+    background:transparent;
+    color:inherit;
+    white-space:nowrap;
+    font:12px "Songti SC",serif;
+    letter-spacing:0;
+  }
+  #reader .reader-top #interior-weather,#reader .reader-top #r-more { font-size:0; }
+  #reader .reader-top #interior-weather::after { content:"切换"; font:12px "Songti SC",serif; }
+  #reader .reader-top #r-more::after { content:"设置"; font:12px "Songti SC",serif; }
+  #reader.annotating .interior-mobile-annotation[data-interior-action="pencil"],
+  #reader.commenting .interior-mobile-annotation[data-interior-action="pen"] {
+    text-decoration:underline;
+    text-underline-offset:5px;
+  }
+  #reader.interior-ui-folded .interior-mobile-annotation { visibility:hidden; }
+  /* Paper objects follow the measured page edge instead of the app viewport. */
+  #reader .interior-tool-toggle{left:auto;right:14px;bottom:auto;top:calc(var(--reader-paper-top, 150px) - 46px)}
+  #reader .interior-pencil,#reader .interior-pen,#reader .interior-receipt,#reader .interior-envelope,#reader .interior-note,#reader .interior-page-trace { display:none; }
+  #reader .interior-bookmark-ribbon { right:20%; top:calc(var(--reader-paper-top, 150px) - 9px); transform:scale(.7); transform-origin:top right; }
+  #reader .interior-archive{padding:12px;backdrop-filter:blur(4px)}
+  #reader .interior-archive-book{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;box-sizing:border-box}
+  #reader .interior-archive-book:before{display:none}
+  #reader .interior-archive-head{flex:0 0 auto;padding:23px 17px 9px;display:block}
+  #reader .interior-archive-head h2{font-size:21px;padding-right:25px}
+  #reader .interior-archive-head b{font-size:9px}
+  #reader #interior-archive-tabs{margin-top:12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px}
+  #reader #interior-archive-tabs button{padding:7px 0;font-size:11px}
+  #reader .interior-archive-sort,#reader .interior-archive-filter,#reader .interior-archive.overview-filter .interior-archive-filter{position:relative;flex:0 0 auto;left:auto;top:auto;margin:8px 17px 0}
+  #reader .interior-archive-sort[hidden],#reader .interior-archive-filter[hidden]{display:none}
+  #reader .interior-archive-list,#reader .interior-archive.filtering .interior-archive-list,#reader .interior-archive.overview-filter .interior-archive-list{position:relative;inset:auto;top:auto;flex:1;min-height:0;margin-top:8px;padding:0 18px 20px;overflow:auto}
+  #reader .interior-archive-preview{display:none;position:absolute;z-index:5;inset:0;left:0;right:0;top:0;bottom:0;width:auto;height:auto;min-height:0;max-height:none;box-sizing:border-box;padding:25px 20px 36px;overflow:auto;transform:none;background:linear-gradient(105deg,#f7f2e6,#fffdf6 52%,#eee9dd);box-shadow:none}
+  #reader .interior-archive.mobile-detail .interior-archive-preview{display:block}
+  #reader .interior-archive-preview:before{display:none}
+  #reader .interior-archive-preview .interior-mobile-back{display:block;margin:0 0 25px;padding:7px 0;border:0;border-bottom:1px solid #a9bcc5;border-radius:0;background:transparent;color:#547184;font:13px "Songti SC",serif}
+  #reader .interior-archive-preview p{overflow-wrap:anywhere}
+  #reader .interior-report .report-year{font-size:28px}
+  #reader .interior-report .report-year span{margin-bottom:12px}
+  #reader .interior-report .report-grid .report-day{height:32px}
+  #reader:has(.interior-archive.open) .rbar{display:none}
+  #reader.bar-open .reader-foot{position:relative;z-index:7;left:auto;bottom:auto;margin:12px 0 8px;transform:translateY(calc(-68px - env(safe-area-inset-bottom)));pointer-events:none}
+  :root { --mobile-reader-paper:#f6f1e5; }
+  :root[data-theme="dark"] { --mobile-reader-paper:#e8e2d6; }
+  :root:has(#reader.open),
+  :root:has(#reader.open) body { background:var(--mobile-reader-paper)!important; }
+  :root.mobile-flo-chat,
+  :root.mobile-flo-chat body {
+    background:var(--mobile-reader-paper)!important;
+    overflow:hidden;
+    overscroll-behavior:none;
+  }
+  :root.mobile-flo-chat body { position:fixed; inset:0; }
+  :root.mobile-flo-chat #reader.reader.open {
+    display:none;
+  }
+  :root #reader.reader {
+    background:var(--mobile-reader-paper)!important;
+    color:#37464d;
+  }
+  #reader.reader.open:not(.returning) .reader-viewport,
+  #reader.reader.returning .reader-viewport { animation:none; }
+  #reader.reader::after { display:none; }
+  :root #reader .reader-top { color:#37464d; }
+  :root #reader .reader-top button { color:inherit; }
+  :root #reader.reader .reader-viewport {
+    flex:1 1 0;
+    width:100%;
+    height:auto;
+    min-height:0;
+    max-height:none;
+    margin:0;
+    border-radius:0;
+    box-shadow:none;
+    background:var(--mobile-reader-paper)!important;
+  }
+  #reader.reader .reader-viewport::after,
+  #reader .interior-memory-anno { display:none; }
+  #reader .interior-mode-hint {
+    top:auto;
+    bottom:calc(42px + env(safe-area-inset-bottom, 0px));
+    width:max-content;
+    max-width:calc(100% - 32px);
+    pointer-events:none!important;
+  }
+  #reader .interior-bookmark-ribbon { right:14px; }
+  #reader .interior-tool-toggle { top:auto; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); }
+  #reader.bar-open .interior-tool-toggle { bottom:calc(64px + env(safe-area-inset-bottom, 0px)); }
+  #reader .reader-foot { margin-bottom:max(8px, env(safe-area-inset-bottom)); }
+  #reader .interior-tools-sheet { padding:27px; }
+
+  :root.mobile-flo-chat #flo-chat-overlay {
+    inset:0;
+    height:100%;
+    padding:0;
+    background:var(--mobile-reader-paper);
+    backdrop-filter:none;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-window {
+    position:relative;
+    width:100%;
+    height:100%;
+    min-height:0;
+    border-radius:0;
+    box-shadow:none;
+    padding-top:var(--chat-top-inset, 0px);
+    padding-bottom:var(--chat-bottom-inset, 0px);
+    background:var(--mobile-reader-paper);
+  }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-header {
+    flex:none;
+    padding:calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+    letter-spacing:0;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-header > span { font:16px "Songti SC",serif; }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-header > span::after { content:none; }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-messages {
+    min-height:0;
+    overscroll-behavior:contain;
+    padding:18px 14px;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-msg {
+    box-sizing:border-box;
+    width:fit-content;
+    max-width:94%;
+    margin-bottom:16px;
+    padding:13px 15px;
+    font-size:15px;
+    line-height:1.65;
+    overflow-wrap:anywhere;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-input {
+    box-sizing:border-box;
+    width:100%;
+    flex:none;
+    align-items:flex-end;
+    gap:6px;
+    padding:8px 12px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+  :root.mobile-flo-chat #flo-chat-overlay[data-keyboard-open="true"] .flo-chat-input { padding-bottom:8px; }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-editor {
+    display:flex;
+    flex:1 1 auto;
+    min-width:0;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay.anchoring-focus #flo-chat-text {
+    position:absolute;
+    top:var(--chat-focus-top);
+    left:var(--chat-focus-left);
+    width:var(--chat-focus-width);
+    opacity:0;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay.anchoring-focus .flo-chat-focus-preview {
+    display:block;
+    width:100%;
+    overflow:hidden;
+    pointer-events:none;
+    padding:10px;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    background:#ffffff61;
+    box-shadow:inset 0 0 0 1px #638ea9;
+    color:#4d5756;
+    font:16px/1.45 "Songti SC",serif;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay .flo-chat-focus-preview.placeholder { color:#868a83; }
+  :root.mobile-flo-chat #flo-chat-overlay #flo-chat-text {
+    box-sizing:border-box;
+    min-height:44px;
+    max-height:min(142px, 28dvh, calc(var(--chat-available-height, 100dvh) * .35));
+    padding:10px;
+    overflow-y:auto;
+    font:16px/1.45 "Songti SC",serif;
+  }
+  :root.mobile-flo-chat #flo-chat-overlay #flo-chat-send,
+  :root.mobile-flo-chat #flo-chat-overlay #flo-chat-web-toggle { min-height:44px; margin:0; padding:0 10px; }
+
+}
+@keyframes reader-page-corner-turn{0%{opacity:0;transform:scale(.12) rotate(-8deg)}45%{opacity:.68;transform:scale(.8) rotate(-4deg)}100%{opacity:0;transform:scale(1) rotate(0deg)}}
