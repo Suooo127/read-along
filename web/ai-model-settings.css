@@ -1,4 +1,11 @@
 #ai-model-settings {
+  --setup-surface: #e5f2f9;
+  --setup-field: #f5fbff;
+  --setup-button: #cce4f2;
+  --setup-primary: #9bc8e3;
+  --setup-ink: #203c50;
+  --setup-border: #97b8ce;
+  --setup-focus: #36749a;
   box-sizing: border-box;
   width: min(30rem, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
@@ -6,15 +13,25 @@
   padding: clamp(16px, 5vw, 28px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--border);
+  border: 1px solid var(--setup-border);
   border-radius: 18px;
-  background: var(--panel);
-  color: var(--text);
+  background: var(--setup-surface);
+  color: var(--setup-ink);
   box-shadow: 0 18px 60px var(--shadow-deep);
 }
 
+:root[data-theme="dark"] #ai-model-settings {
+  --setup-surface: #233e52;
+  --setup-field: #182f41;
+  --setup-button: #31536b;
+  --setup-primary: #9bc8e3;
+  --setup-ink: #e5f2f9;
+  --setup-border: #6b91ac;
+  --setup-focus: #a3d3f3;
+}
+
 #ai-model-settings::backdrop {
-  background: var(--mask);
+  background: rgba(19, 40, 58, .46);
 }
 
 #ai-model-settings form {
@@ -45,9 +62,9 @@
 #ai-model-settings button {
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--setup-border);
   border-radius: 8px;
-  background: var(--card);
+  background: var(--setup-field);
   color: inherit;
   font: inherit;
 }
@@ -59,12 +76,18 @@
 }
 
 #ai-model-settings button {
+  background: var(--setup-button);
   cursor: pointer;
 }
 
 #ai-model-settings button[type="submit"] {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--setup-primary);
+  color: #17364c;
+}
+
+#ai-model-settings :is(input, button):focus-visible {
+  outline: 2px solid var(--setup-focus);
+  outline-offset: 2px;
 }
 
 #ai-model-settings button:disabled {
