@@ -217,6 +217,7 @@
     :root[data-theme="storm"] .view-switch{border-color:rgba(183,208,225,.24);background:rgba(37,57,75,.42);color:#d0e0eb;box-shadow:0 7px 22px rgba(0,5,12,.19)}
     .report-trigger{position:fixed;z-index:36;left:clamp(24px,4vw,72px);bottom:clamp(72px,10.5vh,103px);border:0;border-bottom:1px solid currentColor;padding:4px 1px;background:transparent;color:#365367;font:10px ui-monospace,monospace;letter-spacing:.16em;cursor:pointer;text-shadow:0 1px #f8fdffb0}
     .collection-trigger{margin-left:0;transform:translateY(-38px)}
+    .ai-model-trigger{transform:translateY(-76px)}
     .report-trigger:hover,.report-trigger:focus-visible{color:#1c4159;outline:none}
     :root[data-theme="storm"] .report-trigger{color:#c6dce9;text-shadow:0 1px 4px #04111f}
     .rail-world{display:none;position:absolute;z-index:5;inset:0;overflow:hidden;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent)}
@@ -353,6 +354,7 @@
       .view-switch{display:none}
       .report-trigger{left:auto;right:max(18px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top),var(--shelf-safe-top, 0px)) + 3px);bottom:auto;min-height:36px;font-size:13px;letter-spacing:0}
       .collection-trigger{transform:none;right:calc(max(18px,env(safe-area-inset-right)) + 68px)}
+      .ai-model-trigger{transform:none;top:calc(max(12px,env(safe-area-inset-top),var(--shelf-safe-top, 0px)) + 42px)}
       .report-trigger .report-kicker{display:none}
       .shelf-world{left:0;right:0;top:175px;bottom:150px;perspective:1100px}
       .cabinet{transform:rotateY(-4deg) rotateX(.4deg)}
@@ -390,8 +392,9 @@
     <div class="tagline"><span class="tagline-shelf">你读的是字，<br>我读的是你停顿的地方。</span><span class="tagline-rails">你读的是书，<br>我读的是你停顿的地方。<span class="tagline-translation" lang="en">YOU READ THE BOOK.<br>I READ WHERE YOU PAUSE.</span></span></div>
     <div class="top-copy"><span>共读</span><span>划线</span><span>私语</span><span>停顿</span><span>回声</span></div>
     <button class="view-switch" id="shelf-view-switch" type="button" aria-pressed="false">VIEW / 切换俯视</button>
-    <button class="report-trigger" type="button"><span class="report-kicker">REPORT / </span>共读年鉴</button>
+    <button class="report-trigger almanac-trigger" type="button"><span class="report-kicker">REPORT / </span>共读年鉴</button>
     <button class="report-trigger collection-trigger" type="button"><span class="report-kicker">COLLECTIONS / </span>收纳袋</button>
+    <button class="report-trigger ai-model-trigger" type="button">AI 接入</button>
     <div class="ambient-light"></div>
     <div class="storm-lights"><i></i><i></i><i></i><i></i><i></i></div>
     <video class="rain-footage" autoplay muted loop playsinline aria-hidden="true"></video>
@@ -514,7 +517,8 @@
     mobilePortrait.addEventListener('change',()=>{let saved='shelf';try{saved=localStorage.getItem(viewStorageKey)}catch{}setShelfView(saved);if(document.body.dataset.shelfView==='rails')renderRailBooks(loadedRailBooks)});
     viewSwitch.addEventListener('click',()=>{setShelfView(document.body.dataset.shelfView==='rails'?'shelf':'rails');if(document.body.dataset.shelfView==='rails')renderRailBooks(loadedRailBooks);syncRainVideo()});
     document.querySelector('.collection-trigger').addEventListener('click',()=>parent.postMessage({type:'rain-index-action',action:'collections'},location.origin));
-    document.querySelector('.report-trigger:not(.collection-trigger)').addEventListener('click',()=>parent.postMessage({type:'rain-index-action',action:'report'},location.origin));
+    document.querySelector('.almanac-trigger').addEventListener('click',()=>parent.postMessage({type:'rain-index-action',action:'report'},location.origin));
+    document.querySelector('.ai-model-trigger').addEventListener('click',()=>parent.postMessage({type:'rain-index-action',action:'ai-model'},location.origin));
     document.querySelectorAll('.rail-actions button').forEach(button=>button.addEventListener('click',()=>document.querySelector(`.index-hit.${button.dataset.action}`)?.click()));
     let railMotionCache=[];
     const renderRailBooks=books=>{

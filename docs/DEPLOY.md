@@ -24,7 +24,7 @@ location /reading/ {
 }
 ```
 
-在手机 Safari 打开 `https://reading.example.org/reading/`。键盘的动画细节会随 iOS、浏览器和输入法变化。
+在手机浏览器打开 `https://reading.example.org/reading/` 并登录。可以直接在手机书架点「AI 接入」，填自己的 API 地址、模型名称和密钥，测试连接后保存。也可以在电脑网页设置一次，再用手机访问同一个网址。键盘的动画细节会随 iOS、浏览器和输入法变化。
 
 ## 可选桥接
 

@@ -20,6 +20,7 @@ addEventListener('orientationchange', syncInstalledViewport, {passive:true});
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="ai-model-settings.css">
 <title>Rain Chamber · 雨室</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -2384,7 +2385,7 @@ body:has(#reader.open) .live-shelf-frame { visibility:hidden; pointer-events:non
   <div class="shelf-weather" aria-hidden="true"><i class="mist-near"></i><i class="mist-far"></i><i class="window-light"></i><i class="wet-light"></i></div>
   <div class="shelf-foliage" aria-hidden="true"></div>
   <div class="shelf-wet-edge" aria-hidden="true"></div>
-  <h1>书架 <span class="shelf-actions"><button class="identity-btn" id="collections-open">收纳袋</button><button class="identity-btn" id="identity-open">自定义称呼</button><span class="imp-btn" id="imp-btn">＋ 导入</span></span></h1>
+  <h1>书架 <span class="shelf-actions"><button class="identity-btn" id="collections-open">收纳袋</button><button class="identity-btn" id="identity-open">自定义称呼</button><button type="button" class="identity-btn" id="ai-model-open">AI 接入</button><span class="imp-btn" id="imp-btn">＋ 导入</span></span></h1>
   <div class="library-search glass-control"><span>⌕</span><input id="library-search" type="search" placeholder="搜索书籍、划线、私语和对话" autocomplete="off"></div>
   <div id="library-search-results" class="library-search-results"></div>
   <div id="shelf-grid"><div class="empty-tip">加载中…</div></div>
@@ -2392,6 +2393,32 @@ body:has(#reader.open) .live-shelf-frame { visibility:hidden; pointer-events:non
 </div>
 
 <iframe class="live-shelf-frame" id="live-shelf-frame" title="Rain Chamber 真实书架" src="about:blank"></iframe>
+<dialog id="ai-model-settings" aria-labelledby="ai-model-title">
+  <form method="dialog" autocomplete="off">
+    <header>
+      <h2 id="ai-model-title">AI 接入</h2>
+      <button type="button" id="ai-model-close" autofocus>关闭</button>
+    </header>
+    <p>接入你自己的 OpenAI 兼容 API，启用共读伙伴。不配置也可以照常读书。</p>
+    <p id="ai-model-state"></p>
+    <label>API 基础地址
+      <input name="baseURL" type="url" placeholder="https://api.example.com/v1" autocapitalize="none" spellcheck="false" maxlength="2048" required>
+    </label>
+    <label>模型名称
+      <input name="model" type="text" autocapitalize="none" spellcheck="false" maxlength="200" required>
+    </label>
+    <label>API 密钥
+      <input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="1024" aria-describedby="ai-model-key-help" required>
+    </label>
+    <p id="ai-model-key-help">密钥保存在你部署雨室的服务器上。修改配置时请重新填写密钥。</p>
+    <div class="ai-model-actions">
+      <button type="button" id="ai-model-test">测试连接</button>
+      <button type="submit">保存</button>
+    </div>
+    <p id="ai-model-result" role="status"></p>
+    <button type="button" id="ai-model-clear" hidden>移除网页配置</button>
+  </form>
+</dialog>
 <div class="live-index-panel" id="live-index-panel"><div class="live-index-card"><button class="live-index-close" id="live-index-close" aria-label="关闭搜索">×</button><h2>搜索阅读记录</h2><div class="glass-control"><span>⌕</span><input id="live-index-search" type="search" placeholder="搜索书籍、划线、私语和对话" autocomplete="off"></div><div id="live-index-results"></div></div></div>
 <div class="shelf-report-panel" id="shelf-report-panel"><section class="shelf-report-paper" role="dialog" aria-modal="true" aria-label="共读记录"><button class="shelf-report-close" type="button" aria-label="关闭共读年鉴">×</button><div class="shelf-report-kicker">RAIN CHAMBER / READING ALMANAC</div><div id="shelf-report-content">正在整理共读记录…</div></section></div>
 
@@ -2814,6 +2841,7 @@ window.addEventListener('message', async event => {
     if (event.data.action === 'search') { document.getElementById('live-index-panel').classList.add('open'); document.getElementById('live-index-search').focus(); }
     if (event.data.action === 'import') document.getElementById('imp-file').click();
     if (event.data.action === 'identity') document.getElementById('identity-open').click();
+    if (event.data.action === 'ai-model') document.getElementById('ai-model-open').click();
     if (event.data.action === 'report') openShelfReport();
     return;
   }
@@ -7894,6 +7922,7 @@ applyTheme();
 applyTypography();
 loadIdentity().then(loadShelf);
 </script>
+<script src="ai-model-settings.js"></script>
 <script src="reading-collections.js?v=20261002-partial-ui-2"></script>
 <script src="interior-live.js?v=20261002-partial-ui-2"></script>
 <script src="reading-records.js?v=20260928-reading-five-1"></script>

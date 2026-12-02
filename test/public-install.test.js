@@ -71,6 +71,7 @@ test("a clean copy serves and stores a private library without a provider", asyn
   assert.deepEqual((await (await fetch(url("/reading/api/books"))).json()).books, []);
   assert.match(await (await fetch(url("/reading/"))).text(), /Rain Chamber/);
   assert.equal((await fetch(url("/reading/manifest.webmanifest"))).status, 200);
+  assert.deepEqual(await (await fetch(url("/reading/api/ai-model"))).json(), { configured:false, source:null });
   assert.equal((await fetch(url("/data/state.json"))).status, 404);
   assert.equal((await fetch(url("/api/books"), {headers:{Origin:"https://unrelated.invalid"}})).status, 403);
   assert.equal((await fetch(url("/api/chat"), json({userMessage:"你好"}))).status, 503);
@@ -95,6 +96,7 @@ test("a clean copy serves and stores a private library without a provider", asyn
 
 test("chat uses the configured model service without the original deployment", async t => {
   let modelRequest;
+  let authorization;
   const model = http.createServer(async (req, res) => {
     if (req.url !== "/v1/chat/completions") {
       res.writeHead(404).end();
@@ -103,6 +105,12 @@ test("chat uses the configured model service without the original deployment", a
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     modelRequest = JSON.parse(Buffer.concat(chunks));
+    authorization = req.headers.authorization;
+    if (authorization === "Bearer invalid-key") {
+      res.writeHead(401, { "Content-Type":"application/json" });
+      res.end(JSON.stringify({error:{message:authorization}}));
+      return;
+    }
     res.writeHead(200, { "Content-Type":"application/json" });
     res.end(JSON.stringify({model:"test-model",choices:[{message:{content:"雨停之后，灯光才显出来。"}}]}));
   });
@@ -121,4 +129,43 @@ test("chat uses the configured model service without the original deployment", a
   assert.equal(reply.status, 200, await reply.clone().text());
   assert.match((await reply.json()).text || "", /灯光/);
   assert.equal(modelRequest.model, "test-model");
+
+  const route = url("/reading/api/ai-model");
+  const origin = new URL(route).origin;
+  const settings = {
+    baseURL: `http://127.0.0.1:${model.address().port}/v1/`,
+    model: "web-model",
+    apiKey: "reader-test-key"
+  };
+  const webRequest = (input, method = "POST") => ({
+    ...json(input), method, headers: { ...json(input).headers, Origin: origin }
+  });
+
+  const blocked = await fetch(route, { ...webRequest(settings), headers: {
+    ...webRequest(settings).headers, Origin: "https://unrelated.invalid"
+  } });
+  assert.equal(blocked.status, 403);
+
+  const invalid = await fetch(route + "/test", webRequest({ ...settings, apiKey: "invalid-key" }));
+  assert.equal(invalid.status, 502);
+  assert.doesNotMatch(await invalid.text(), /invalid-key/);
+  const tested = await fetch(route + "/test", webRequest(settings));
+  assert.equal(tested.status, 200, await tested.clone().text());
+  assert.deepEqual(await tested.json(), { ok: true });
+  assert.equal(modelRequest.model, settings.model);
+  assert.equal(authorization, "Bearer reader-test-key");
+  assert.deepEqual(await (await fetch(route)).json(), { configured: true, source: "environment" });
+
+  const saved = await fetch(route, webRequest(settings));
+  assert.equal(saved.status, 200, await saved.clone().text());
+  const expected = { configured: true, source: "web", baseURL: settings.baseURL.slice(0, -1), model: settings.model };
+  assert.deepEqual(await saved.json(), expected);
+  assert.deepEqual(await (await fetch(route)).json(), expected);
+  assert.equal((await fetch(url("/data/ai-model.json"))).status, 404);
+  assert.equal((await fetch(url("/api/chat"), json({ userMessage: "继续读。" }))).status, 200);
+  assert.equal(modelRequest.model, settings.model);
+  assert.equal(authorization, "Bearer reader-test-key");
+  const removed = await fetch(route, { method: "DELETE", headers: { Origin: origin } });
+  assert.equal(removed.status, 200);
+  assert.deepEqual(await removed.json(), { configured: true, source: "environment" });
 });

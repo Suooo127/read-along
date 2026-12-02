@@ -115,7 +115,8 @@ const { evaluateFloReadingInterest } = require("./lib/flo-reading-interest-runti
 const { generateFloReadingTrace } = require("./lib/flo-reading-trace-runtime");
 const { searchTavily } = require("./lib/flo-web-research");
 const { decideWebResearch } = require("./lib/flo-web-intent");
-const { modelConfig } = require("./lib/model-config");
+const { modelConfig, modelSettingsStatus, parseModelSettings, saveModelSettings, clearModelSettings } = require("./lib/model-config");
+const OpenAI = require("openai");
 const { fetchCompanionContext, publishReadingEvent, publishReadingPresence, requestReadingHandoff } = require("./lib/main-chat-companion-bridge");
 
 const READING_MEMORY_FILE = process.env.READING_MEMORY_FILE ||
@@ -1201,6 +1202,50 @@ const server = http.createServer(async (req, res) => {
   try {
     if (replyWithAsset(req, res, p)) return;
     res.setHeader("Cache-Control", "private, no-store");
+    if (p === "/api/ai-model" || p === "/api/ai-model/test") {
+      if (p === "/api/ai-model" && req.method === "GET") return send(res, 200, modelSettingsStatus());
+      const origin = req.headers.origin;
+      if (origin !== "http://" + req.headers.host && origin !== "https://" + req.headers.host) {
+        return send(res, 403, { error: "请在雨室页面中修改 AI 设置。" });
+      }
+      if (p === "/api/ai-model" && req.method === "DELETE") {
+        clearModelSettings();
+        return send(res, 200, modelSettingsStatus());
+      }
+      if (req.method === "POST") {
+        if (req.headers["content-type"]?.split(";")[0] !== "application/json") {
+          return send(res, 415, { error: "请在雨室页面中提交 AI 设置。" });
+        }
+        const config = parseModelSettings(await readBody(req));
+        if (p === "/api/ai-model") {
+          saveModelSettings(config);
+          return send(res, 200, modelSettingsStatus());
+        }
+        try {
+          const client = new OpenAI({
+            apiKey: config.apiKey, baseURL: config.baseURL, timeout: 12000, maxRetries: 0,
+            fetchOptions: { redirect: "error" }
+          });
+          const reply = await client.chat.completions.create({
+            model: config.model,
+            messages: [{ role: "user", content: "Reply with OK." }]
+          });
+          if (!reply?.choices?.[0]?.message) {
+            return send(res, 502, { error: "服务返回的格式不兼容，请检查 API 地址和模型。" });
+          }
+          return send(res, 200, { ok: true });
+        } catch (error) {
+          const messages = {
+            401: "密钥未通过验证，请检查后重试。",
+            403: "服务商拒绝访问，请确认密钥有权使用这个模型。",
+            404: "找不到模型或接口，请检查 API 地址和模型名称。",
+            429: "服务商限流或额度不足，请检查账户后重试。"
+          };
+          return send(res, 502, { error: messages[error.status] || "连接失败，请检查 API 地址、模型名称和服务状态。" });
+        }
+      }
+      return send(res, 405, { error: "不支持该操作。" });
+    }
     if (p === '/api/collections' || p.startsWith('/api/collections/')) {
       res.setHeader('Cache-Control', 'private, no-store');
       try {
@@ -1493,7 +1538,7 @@ const server = http.createServer(async (req, res) => {
   try {
       const input = await readBody(req);
       if (!modelConfig().configured) {
-        return send(res, 503, { error: "请先在服务端配置共读模型，再发送消息。" });
+        return send(res, 503, { error: "请先到书架的「AI 接入」配置自己的模型，再发送消息。" });
       }
 
       const chatBookId = String(input.readingContext?.currentBook || "");
