@@ -18,9 +18,6 @@ test("web result mapping keeps only bounded presentable sources", () => {
 });
 
 test("missing Tavily configuration fails closed without a network request", async () => {
-  const before = process.env.TAVILY_API_KEY;
-  delete process.env.TAVILY_API_KEY;
-  const result = await searchTavily("test query");
+  const result = await searchTavily("test query", { apiKey: "" });
   assert.deepEqual(result, { available: false, reason: "not_configured", sources: [] });
-  if (before !== undefined) process.env.TAVILY_API_KEY = before;
 });

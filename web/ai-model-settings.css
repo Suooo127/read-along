@@ -49,6 +49,31 @@
   gap: 8px;
 }
 
+#ai-model-settings > header {
+  margin-bottom: 12px;
+}
+
+#tavily-settings {
+  margin-top: 16px;
+  border-top: 1px solid var(--setup-border);
+}
+
+#tavily-settings summary {
+  padding: 12px 0 4px;
+  color: var(--setup-ink);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#tavily-settings form {
+  margin-top: 8px;
+}
+
+#tavily-settings a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 #ai-model-settings h2 {
   font-size: 21px;
 }
@@ -85,7 +110,7 @@
   color: #17364c;
 }
 
-#ai-model-settings :is(input, button):focus-visible {
+#ai-model-settings :is(input, button, summary, a):focus-visible {
   outline: 2px solid var(--setup-focus);
   outline-offset: 2px;
 }
@@ -99,10 +124,11 @@
   justify-content: flex-end;
 }
 
-#ai-model-clear {
+#ai-model-clear,
+#tavily-clear {
   justify-self: start;
 }
 
-#ai-model-result:empty {
+#ai-model-settings [role="status"]:empty {
   display: none;
 }

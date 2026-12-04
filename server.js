@@ -114,6 +114,7 @@ const { analyzeReading } = require("./lib/flo-reading-insight");
 const { evaluateFloReadingInterest } = require("./lib/flo-reading-interest-runtime");
 const { generateFloReadingTrace } = require("./lib/flo-reading-trace-runtime");
 const { searchTavily } = require("./lib/flo-web-research");
+const { tavilySettingsStatus, saveTavilyKey, clearTavilyKey } = require("./lib/tavily-config");
 const { decideWebResearch } = require("./lib/flo-web-intent");
 const { modelConfig, modelSettingsStatus, parseModelSettings, saveModelSettings, clearModelSettings } = require("./lib/model-config");
 const OpenAI = require("openai");
@@ -1202,11 +1203,17 @@ const server = http.createServer(async (req, res) => {
   try {
     if (replyWithAsset(req, res, p)) return;
     res.setHeader("Cache-Control", "private, no-store");
-    if (p === "/api/ai-model" || p === "/api/ai-model/test") {
+    const tavilySettings = p === "/api/tavily-settings";
+    if (tavilySettings || p === "/api/ai-model" || p === "/api/ai-model/test") {
+      if (tavilySettings && req.method === "GET") return send(res, 200, tavilySettingsStatus());
       if (p === "/api/ai-model" && req.method === "GET") return send(res, 200, modelSettingsStatus());
       const origin = req.headers.origin;
       if (origin !== "http://" + req.headers.host && origin !== "https://" + req.headers.host) {
         return send(res, 403, { error: "请在雨室页面中修改 AI 设置。" });
+      }
+      if (tavilySettings && req.method === "DELETE") {
+        clearTavilyKey();
+        return send(res, 200, tavilySettingsStatus());
       }
       if (p === "/api/ai-model" && req.method === "DELETE") {
         clearModelSettings();
@@ -1216,7 +1223,28 @@ const server = http.createServer(async (req, res) => {
         if (req.headers["content-type"]?.split(";")[0] !== "application/json") {
           return send(res, 415, { error: "请在雨室页面中提交 AI 设置。" });
         }
-        const config = parseModelSettings(await readBody(req));
+        const input = await readBody(req);
+        if (tavilySettings) {
+          const apiKey = typeof input?.apiKey === "string" ? input.apiKey.trim() : "";
+          if (!/^[!-~]{1,1024}$/.test(apiKey)) {
+            return send(res, 400, { error: "请填写你自己的 Tavily API 密钥。" });
+          }
+          const check = await searchTavily("Tavily API documentation", { apiKey });
+          if (!check.available) {
+            const messages = {
+              web_search_http_401: "Tavily 没有接受这条密钥，请核对后再试。",
+              web_search_http_403: "Tavily 拒绝了这条密钥，请确认它有搜索权限。",
+              web_search_http_429: "Tavily 暂时限流，请稍后重试。",
+              web_search_http_432: "Tavily 额度已用完，请查看账户。",
+              web_search_http_433: "已达到 Tavily 按量付费上限，请查看账户。",
+              web_search_timeout: "连接 Tavily 超时，请稍后重试。"
+            };
+            return send(res, 502, { error: messages[check.reason] || "暂时连不上 Tavily，请稍后重试。" });
+          }
+          saveTavilyKey(apiKey);
+          return send(res, 200, tavilySettingsStatus());
+        }
+        const config = parseModelSettings(input);
         if (p === "/api/ai-model") {
           saveModelSettings(config);
           return send(res, 200, modelSettingsStatus());
@@ -1553,14 +1581,16 @@ const server = http.createServer(async (req, res) => {
       };
 
       // Only a user-selected search can ask the model to build an external query.
-      const webIntent = input.webLookup === true ? await decideWebResearch({
+      const webRequested = input.webLookup === true;
+      const webConfigured = webRequested && tavilySettingsStatus().configured;
+      const webIntent = webConfigured ? await decideWebResearch({
         userMessage: input.userMessage,
         readingContext,
         recentMessages: input.recentMessages,
         forceLookup: true
-      }) : { lookup: false, reason: "not_requested" };
+      }) : { lookup: false, reason: webRequested ? "not_configured" : "not_requested" };
       const webResearch = webIntent.lookup
-        ? await searchTavily(webIntent.query, { readingContext })
+        ? await searchTavily(webIntent.query)
         : { available: false, reason: webIntent.reason || "not_requested", sources: [] };
 
       const runtimeResult =
@@ -1671,7 +1701,7 @@ const server = http.createServer(async (req, res) => {
           },
 
           webResearch: {
-            requested: webIntent.lookup === true,
+            requested: webRequested,
             available: webResearch.available === true,
             reason: String(webResearch.reason || "").slice(0, 120) || null,
             sources: Array.isArray(webResearch.sources)
@@ -2563,7 +2593,7 @@ if (
         pushEnabled: PUSH_ENABLED,
         selfCoreAuthority: Boolean(process.env.SELF_CORE_URL),
         legacyPersonalityEnabled: LEGACY_PERSONALITY_ENABLED,
-        webResearchConfigured: Boolean(process.env.TAVILY_API_KEY || process.env.TAVILY_KEY)
+        webResearchConfigured: tavilySettingsStatus().configured
       });
     }
 

@@ -2394,11 +2394,11 @@ body:has(#reader.open) .live-shelf-frame { visibility:hidden; pointer-events:non
 
 <iframe class="live-shelf-frame" id="live-shelf-frame" title="Rain Chamber 真实书架" src="about:blank"></iframe>
 <dialog id="ai-model-settings" aria-labelledby="ai-model-title">
-  <form method="dialog" autocomplete="off">
-    <header>
-      <h2 id="ai-model-title">AI 接入</h2>
-      <button type="button" id="ai-model-close" autofocus>关闭</button>
-    </header>
+  <header>
+    <h2 id="ai-model-title">AI 接入</h2>
+    <button type="button" id="ai-model-close" autofocus>关闭</button>
+  </header>
+  <form id="ai-model-form" method="dialog" autocomplete="off">
     <p>接入你自己的 OpenAI 兼容 API，启用共读伙伴。不配置也可以照常读书。</p>
     <p id="ai-model-state"></p>
     <label>API 基础地址
@@ -2418,6 +2418,22 @@ body:has(#reader.open) .live-shelf-frame { visibility:hidden; pointer-events:non
     <p id="ai-model-result" role="status"></p>
     <button type="button" id="ai-model-clear" hidden>移除网页配置</button>
   </form>
+  <details id="tavily-settings">
+    <summary>联网搜索 · Tavily</summary>
+    <form id="tavily-form" method="dialog" autocomplete="off">
+      <p>用自己的 <a href="https://app.tavily.com/" target="_blank" rel="noopener noreferrer">Tavily 账户</a> 获取密钥。配置后，发送消息前点「联网」即可查找网页资料。</p>
+      <p id="tavily-state"></p>
+      <label>Tavily API 密钥
+        <input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" maxlength="1024" required>
+      </label>
+      <p>验证会执行一次基础搜索，使用 1 个 Tavily 额度。</p>
+      <div class="ai-model-actions">
+        <button type="submit">验证并保存</button>
+      </div>
+      <p id="tavily-result" role="status"></p>
+      <button type="button" id="tavily-clear" hidden>移除网页保存的 Tavily 密钥</button>
+    </form>
+  </details>
 </dialog>
 <div class="live-index-panel" id="live-index-panel"><div class="live-index-card"><button class="live-index-close" id="live-index-close" aria-label="关闭搜索">×</button><h2>搜索阅读记录</h2><div class="glass-control"><span>⌕</span><input id="live-index-search" type="search" placeholder="搜索书籍、划线、私语和对话" autocomplete="off"></div><div id="live-index-results"></div></div></div>
 <div class="shelf-report-panel" id="shelf-report-panel"><section class="shelf-report-paper" role="dialog" aria-modal="true" aria-label="共读记录"><button class="shelf-report-close" type="button" aria-label="关闭共读年鉴">×</button><div class="shelf-report-kicker">RAIN CHAMBER / READING ALMANAC</div><div id="shelf-report-content">正在整理共读记录…</div></section></div>
@@ -5565,10 +5581,10 @@ console.log(
       notice.className = 'flo-chat-web-sources';
       const reason = String(result.webResearch?.reason || '');
       notice.textContent = reason === 'not_configured'
-        ? '共读伙伴 这次没有拿到联网检索权限，因此没有把记忆里的内容冒充成查询结果。'
+        ? '还没接入联网搜索。请在书架的「AI 接入 → 联网搜索 · Tavily」里填写自己的密钥。'
         : reason === 'web_search_http_401' || reason === 'web_search_http_403'
-          ? '联网密钥没有被 Tavily 接受；请检查阅读服务里的密钥配置。'
-          : reason === 'web_search_http_429'
+          ? 'Tavily 没有接受这条密钥。请检查「AI 接入 → 联网搜索 · Tavily」里的配置。'
+          : ['web_search_http_429', 'web_search_http_432', 'web_search_http_433'].includes(reason)
             ? 'Tavily 暂时拒绝了这次查询，通常是额度或频率限制。'
           : reason === 'web_search_timeout'
             ? '联网检索超时了；可以稍后再试一次。'

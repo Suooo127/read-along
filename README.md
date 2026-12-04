@@ -57,6 +57,12 @@ npm run import -- /path/to/book.epub --id my-book
 
 模型配置完成后，页边邀请、自主标记和「聊聊」就可以使用。对话会把当前页、章节或诗篇内容、相关批注及近期对话发给你选择的模型服务。开启联网的单次消息也可能把检索词发给 Tavily。模型可见范围和本地工具的 `/api/gate/` 阅读进度接口是两个不同的入口。
 
+### 联网搜索（可选）
+
+在电脑或手机的书架打开「AI 接入 → 联网搜索 · Tavily」，从 [Tavily 控制台](https://app.tavily.com/) 获取自己的 API 密钥，点「验证并保存」。验证会执行一次基础搜索，使用 1 个额度。配置好共读模型和 Tavily 后，在「聊聊」里发送消息前点「联网」，便会为这条消息查找网页资料。
+
+网页填的密钥只保存在部署端的 `data/tavily.json`。网页保存的密钥优先使用，移除后会恢复到原有的服务端配置（如果有）。Tavily 的免费方案提供每月 1,000 个 API 额度，详见 [Tavily 额度说明](https://docs.tavily.com/documentation/api-credits)。
+
 ## 部署与数据
 
 这是单用户服务。Node 默认只监听本机，前端和 API 同源。手机访问时请参考[部署说明](docs/DEPLOY.md)，用 HTTPS 和登录保护整个应用路径。

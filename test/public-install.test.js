@@ -8,13 +8,13 @@ const { once } = require("node:events");
 const { spawn } = require("node:child_process");
 const Zip = require("adm-zip");
 
-async function start(t, settings = {}) {
+async function start(t, settings = {}, preload = []) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "rain-chamber-test-"));
   for (const entry of ["server.js", "lib", "web"]) {
     fs.cpSync(path.resolve(__dirname, "..", entry), path.join(directory, entry), { recursive:true });
   }
   fs.symlinkSync(path.resolve(__dirname, "../node_modules"), path.join(directory, "node_modules"), "junction");
-  const child = spawn(process.execPath, ["server.js"], {
+  const child = spawn(process.execPath, [...preload, "server.js"], {
     cwd: directory,
     env: { READING_PORT:"0", ...settings },
     stdio:["ignore", "pipe", "pipe"]
@@ -72,6 +72,7 @@ test("a clean copy serves and stores a private library without a provider", asyn
   assert.match(await (await fetch(url("/reading/"))).text(), /Rain Chamber/);
   assert.equal((await fetch(url("/reading/manifest.webmanifest"))).status, 200);
   assert.deepEqual(await (await fetch(url("/reading/api/ai-model"))).json(), { configured:false, source:null });
+  assert.deepEqual(await (await fetch(url("/reading/api/tavily-settings"))).json(), { configured:false, source:null });
   assert.equal((await fetch(url("/data/state.json"))).status, 404);
   assert.equal((await fetch(url("/api/books"), {headers:{Origin:"https://unrelated.invalid"}})).status, 403);
   assert.equal((await fetch(url("/api/chat"), json({userMessage:"你好"}))).status, 503);
@@ -121,7 +122,7 @@ test("chat uses the configured model service without the original deployment", a
     READING_AI_API_KEY:"test-placeholder",
     READING_AI_MODEL:"test-model",
     READING_AI_BASE_URL:`http://127.0.0.1:${model.address().port}/v1`
-  });
+  }, ["--require", path.join(__dirname, "fixtures", "mock-tavily.cjs")]);
   const reply = await fetch(url("/api/chat"), json({
     userMessage:"你怎么看这一页的灯光？",
     readingContext:{pageText:"雨停时，书页映着一盏灯。"}
@@ -165,6 +166,36 @@ test("chat uses the configured model service without the original deployment", a
   assert.equal((await fetch(url("/api/chat"), json({ userMessage: "继续读。" }))).status, 200);
   assert.equal(modelRequest.model, settings.model);
   assert.equal(authorization, "Bearer reader-test-key");
+
+  const tavily = url("/reading/api/tavily-settings");
+  const missing = await fetch(url("/api/chat"), json({ userMessage: "查这条资料", webLookup:true }));
+  assert.deepEqual((await missing.json()).webResearch, {
+    requested:true, available:false, reason:"not_configured", sources:[]
+  });
+  assert.equal((await fetch(tavily, json({ apiKey:"reader-search-fixture" }))).status, 403);
+  const rejected = await fetch(tavily, webRequest({ apiKey:"rejected-search-fixture" }));
+  assert.equal(rejected.status, 502);
+  assert.doesNotMatch(await rejected.text(), /rejected-search-fixture/);
+  const newTavily = await fetch(tavily, webRequest({ apiKey:"reader-search-fixture" }));
+  assert.equal(newTavily.status, 200, await newTavily.clone().text());
+  const tavilyStatus = { configured:true, source:"web" };
+  assert.deepEqual(await newTavily.json(), tavilyStatus);
+  assert.deepEqual(await (await fetch(tavily)).json(), tavilyStatus);
+  assert.equal((await fetch(url("/data/tavily.json"))).status, 404);
+  assert.equal((await (await fetch(url("/health"))).json()).webResearchConfigured, true);
+
+  const offline = await fetch(url("/api/chat"), json({ userMessage: "继续读。" }));
+  assert.equal((await offline.json()).webResearch.requested, false);
+  const online = await fetch(url("/api/chat"), json({ userMessage: "查这条资料", webLookup:true }));
+  assert.equal(online.status, 200, await online.clone().text());
+  assert.deepEqual((await online.json()).webResearch, {
+    requested:true, available:true, reason:"found",
+    sources:[{ title:"查这条资料", url:"https://example.org/source" }]
+  });
+  const clearedTavily = await fetch(tavily, { method:"DELETE", headers:{ Origin:origin } });
+  assert.deepEqual(await clearedTavily.json(), { configured:false, source:null });
+  assert.deepEqual(await (await fetch(route)).json(), expected);
+
   const removed = await fetch(route, { method: "DELETE", headers: { Origin: origin } });
   assert.equal(removed.status, 200);
   assert.deepEqual(await removed.json(), { configured: true, source: "environment" });

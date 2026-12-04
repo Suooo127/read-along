@@ -26,6 +26,8 @@ location /reading/ {
 
 在手机浏览器打开 `https://reading.example.org/reading/` 并登录。可以直接在手机书架点「AI 接入」，填自己的 API 地址、模型名称和密钥，测试连接后保存。也可以在电脑网页设置一次，再用手机访问同一个网址。键盘的动画细节会随 iOS、浏览器和输入法变化。
 
+如需聊天时查找网页资料，可以在「AI 接入 → 联网搜索 · Tavily」验证并保存自己的 Tavily 密钥。手机和电脑访问同一套部署时共用这份配置。
+
 ## 可选桥接
 
 - `READING_PUSH_WEBHOOK` 接收 `{source, text, createdAt}` JSON。这是阅读事件的推送入口，`text` 可能包括读到的段落。
